@@ -1,4 +1,5 @@
 import express from 'express';
+import { validateKategorie } from '../validators/kategorien.validator.js';
 import { 
     getKategorien, 
     getKategorienById,
@@ -11,8 +12,8 @@ const router = express.Router();
 
 router.get('/', getKategorien);
 router.get('/:id', getKategorienById);
-router.post('/', postKategorien);
-router.put('/:id', putKategorien);
+router.post('/', validateKategorie, postKategorien);
+router.put('/:id', validateKategorie, putKategorien);
 router.delete('/:id', deleteKategorien);
 
 export default router;

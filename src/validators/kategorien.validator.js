@@ -25,6 +25,10 @@ export const validateKategorie = [
             return res.status(400).json({
 
                 errors: errors.array().map(error => ({
+                    /*
+                    .array() erhält man den Fehler als JavaScript-Array
+                    .map() wandelt den array in ein eigenes JSON-Format um
+                    */
                     
                     feld: error.path,
                     

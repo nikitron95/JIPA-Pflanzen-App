@@ -1,0 +1,324 @@
+openapi: 3.0.3
+info:
+  title: Pflanzen-Verwaltungs-App API
+  version: 1.0.0
+  description: |
+    REST-API-Backend (Node.js / Express.js) zur Verwaltung von Pflanzen,
+    Kategorien und Giessangaben. Alle Anfragen und Antworten sind JSON.
+# Keine Authentifizierung (laut Aufgabenstellung nicht verlangt)
+security: []
+
+servers:
+  - url: http://localhost:3000
+    description: Lokale Entwicklung
+
+tags:
+  - name: Pflanzen
+  - name: Kategorien
+  - name: Giessen
+
+paths:
+  /api/pflanzen:
+    get:
+      tags: [Pflanzen]
+      summary: Alle Pflanzen abrufen (mit Filter und Sortierung)
+      parameters:
+        - { name: name, in: query, schema: { type: string }, description: Teilsuche im Namen }
+        - { name: substrat, in: query, schema: { type: string }, description: Teilsuche im Substrat }
+        - { name: standort_licht, in: query, schema: { type: string }, description: Teilsuche im Standort }
+        - { name: kategorie_id, in: query, schema: { type: integer }, description: Nur Pflanzen dieser Kategorie }
+        - { name: giessen_id, in: query, schema: { type: integer }, description: Nur Pflanzen mit dieser Giessangabe }
+        - name: sortierung
+          in: query
+          description: Sortierung nach Erstelldatum (Standard desc = neueste zuerst)
+          schema: { type: string, enum: [asc, desc], default: desc }
+      responses:
+        '200':
+          description: Liste der Pflanzen
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Pflanze' } }
+        '500': { $ref: '#/components/responses/Datenbankfehler' }
+    post:
+      tags: [Pflanzen]
+      summary: Pflanze erstellen
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PflanzeEingabe' }
+      responses:
+        '201': { $ref: '#/components/responses/Erstellt' }
+        '400': { $ref: '#/components/responses/UngueltigeAnfrage' }
+        '500': { $ref: '#/components/responses/Datenbankfehler' }
+
+  /api/pflanzen/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Pflanzen]
+      summary: Eine Pflanze abrufen
+      responses:
+        '200':
+          description: Die Pflanze
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pflanze' }
+        '404': { $ref: '#/components/responses/NichtGefunden' }
+        '500': { $ref: '#/components/responses/Datenbankfehler' }
+    put:
+      tags: [Pflanzen]
+      summary: Pflanze aktualisieren (alle Felder werden ersetzt)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PflanzeEingabe' }
+      responses:
+        '200': { $ref: '#/components/responses/Erfolg' }
+        '400': { $ref: '#/components/responses/UngueltigeAnfrage' }
+        '404': { $ref: '#/components/responses/NichtGefunden' }
+        '500': { $ref: '#/components/responses/Datenbankfehler' }
+    delete:
+      tags: [Pflanzen]
+      summary: Pflanze löschen
+      responses:
+        '200': { $ref: '#/components/responses/Erfolg' }
+        '404': { $ref: '#/components/responses/NichtGefunden' }
+        '500': { $ref: '#/components/responses/Datenbankfehler' }
+
+  /api/kategorien:
+    get:
+      tags: [Kategorien]
+      summary: Alle Kategorien abrufen
+      responses:
+        '200':
+          description: Liste der Kategorien
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Kategorie' } }
+        '500': { $ref: '#/components/responses/Datenbankfehler' }
+    post:
+      tags: [Kategorien]
+      summary: Kategorie erstellen
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/KategorieEingabe' }
+      responses:
+        '201': { $ref: '#/components/responses/Erstellt' }
+        '400': { $ref: '#/components/responses/UngueltigeAnfrage' }
+        '409': { $ref: '#/components/responses/Konflikt' }
+        '500': { $ref: '#/components/responses/Datenbankfehler' }
+
+  /api/kategorien/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Kategorien]
+      summary: Eine Kategorie abrufen
+      responses:
+        '200':
+          description: Die Kategorie
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Kategorie' }
+        '404': { $ref: '#/components/responses/NichtGefunden' }
+        '500': { $ref: '#/components/responses/Datenbankfehler' }
+    put:
+      tags: [Kategorien]
+      summary: Kategorie aktualisieren
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/KategorieEingabe' }
+      responses:
+        '200': { $ref: '#/components/responses/Erfolg' }
+        '400': { $ref: '#/components/responses/UngueltigeAnfrage' }
+        '404': { $ref: '#/components/responses/NichtGefunden' }
+        '409': { $ref: '#/components/responses/Konflikt' }
+        '500': { $ref: '#/components/responses/Datenbankfehler' }
+    delete:
+      tags: [Kategorien]
+      summary: Kategorie löschen (nur wenn keine Pflanze sie verwendet)
+      responses:
+        '200': { $ref: '#/components/responses/Erfolg' }
+        '404': { $ref: '#/components/responses/NichtGefunden' }
+        '409': { $ref: '#/components/responses/Konflikt' }
+        '500': { $ref: '#/components/responses/Datenbankfehler' }
+
+  /api/giessen:
+    get:
+      tags: [Giessen]
+      summary: Alle Giessangaben abrufen
+      responses:
+        '200':
+          description: Liste der Giessangaben
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Giessen' } }
+        '500': { $ref: '#/components/responses/Datenbankfehler' }
+    post:
+      tags: [Giessen]
+      summary: Giessangabe erstellen
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GiessenEingabe' }
+      responses:
+        '201': { $ref: '#/components/responses/Erstellt' }
+        '400': { $ref: '#/components/responses/UngueltigeAnfrage' }
+        '409': { $ref: '#/components/responses/Konflikt' }
+        '500': { $ref: '#/components/responses/Datenbankfehler' }
+
+  /api/giessen/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Giessen]
+      summary: Eine Giessangabe abrufen
+      responses:
+        '200':
+          description: Die Giessangabe
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Giessen' }
+        '404': { $ref: '#/components/responses/NichtGefunden' }
+        '500': { $ref: '#/components/responses/Datenbankfehler' }
+    put:
+      tags: [Giessen]
+      summary: Giessangabe aktualisieren
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GiessenEingabe' }
+      responses:
+        '200': { $ref: '#/components/responses/Erfolg' }
+        '400': { $ref: '#/components/responses/UngueltigeAnfrage' }
+        '404': { $ref: '#/components/responses/NichtGefunden' }
+        '409': { $ref: '#/components/responses/Konflikt' }
+        '500': { $ref: '#/components/responses/Datenbankfehler' }
+    delete:
+      tags: [Giessen]
+      summary: Giessangabe löschen (nur wenn keine Pflanze sie verwendet)
+      responses:
+        '200': { $ref: '#/components/responses/Erfolg' }
+        '404': { $ref: '#/components/responses/NichtGefunden' }
+        '409': { $ref: '#/components/responses/Konflikt' }
+        '500': { $ref: '#/components/responses/Datenbankfehler' }
+
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, example: 1 }
+
+  schemas:
+    PflanzeEingabe:
+      type: object
+      required: [name, kategorie_id, giessen_id]
+      properties:
+        name: { type: string, example: Aloe Vera }
+        substrat: { type: string, example: Kakteenerde }
+        standort_licht: { type: string, example: sonnig }
+        bemerkungen: { type: string, example: Im Winter wenig giessen }
+        kategorie_id: { type: integer, example: 1 }
+        giessen_id: { type: integer, example: 1 }
+    Pflanze:
+      allOf:
+        - type: object
+          properties:
+            id: { type: integer, example: 1 }
+        - $ref: '#/components/schemas/PflanzeEingabe'
+        - type: object
+          properties:
+            erstellt_am: { type: string, format: date-time, example: '2026-12-17T11:57:52.000Z' }
+
+    KategorieEingabe:
+      type: object
+      required: [name, beschreibung]
+      properties:
+        name: { type: string, example: Sukkulenten }
+        beschreibung: { type: string, example: 'Pflanzen, die Wasser speichern' }
+    Kategorie:
+      allOf:
+        - type: object
+          properties:
+            id: { type: integer, example: 1 }
+        - $ref: '#/components/schemas/KategorieEingabe'
+
+    GiessenEingabe:
+      type: object
+      required: [bezeichnung, intervall_tage, beschreibung]
+      properties:
+        bezeichnung: { type: string, example: selten }
+        intervall_tage: { type: integer, example: 14 }
+        beschreibung: { type: string, example: Alle zwei Wochen giessen }
+    Giessen:
+      allOf:
+        - type: object
+          properties:
+            id: { type: integer, example: 1 }
+        - $ref: '#/components/schemas/GiessenEingabe'
+
+    Nachricht:
+      type: object
+      properties:
+        message: { type: string }
+    Validierungsfehler:
+      type: object
+      properties:
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              feld: { type: string, example: name }
+              fehler: { type: string, example: Name darf nicht leer sein }
+
+  responses:
+    Erstellt:
+      description: Eintrag erstellt
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message: { type: string, example: Erfolgreich erstellt }
+              id: { type: integer, example: 1 }
+    Erfolg:
+      description: Erfolgreich
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Nachricht' }
+    UngueltigeAnfrage:
+      description: Ungültige Eingabe (Validierungsfehler oder ungültige Kategorie/Giessangabe)
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - $ref: '#/components/schemas/Validierungsfehler'
+              - $ref: '#/components/schemas/Nachricht'
+    NichtGefunden:
+      description: Eintrag nicht gefunden
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Nachricht' }
+    Konflikt:
+      description: Name existiert bereits oder Eintrag wird noch von einer Pflanze verwendet
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Nachricht' }
+    Datenbankfehler:
+      description: Datenbankfehler
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Nachricht'
+          example: { message: Datenbankfehler }
