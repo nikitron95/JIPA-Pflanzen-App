@@ -49,7 +49,7 @@ paths:
             schema: { $ref: '#/components/schemas/PflanzeEingabe' }
       responses:
         '201': { $ref: '#/components/responses/Erstellt' }
-        '400': { $ref: '#/components/responses/UngueltigeAnfrage' }
+        '400': { $ref: '#/components/responses/UngueltigeBeziehung' }
         '500': { $ref: '#/components/responses/Datenbankfehler' }
 
   /api/pflanzen/{id}:
@@ -76,7 +76,7 @@ paths:
             schema: { $ref: '#/components/schemas/PflanzeEingabe' }
       responses:
         '200': { $ref: '#/components/responses/Erfolg' }
-        '400': { $ref: '#/components/responses/UngueltigeAnfrage' }
+        '400': { $ref: '#/components/responses/UngueltigeBeziehung' }
         '404': { $ref: '#/components/responses/NichtGefunden' }
         '500': { $ref: '#/components/responses/Datenbankfehler' }
     delete:
@@ -108,7 +108,7 @@ paths:
             schema: { $ref: '#/components/schemas/KategorieEingabe' }
       responses:
         '201': { $ref: '#/components/responses/Erstellt' }
-        '400': { $ref: '#/components/responses/UngueltigeAnfrage' }
+        '400': { $ref: '#/components/responses/Validierungsfehler' }
         '409': { $ref: '#/components/responses/Konflikt' }
         '500': { $ref: '#/components/responses/Datenbankfehler' }
 
@@ -136,7 +136,7 @@ paths:
             schema: { $ref: '#/components/schemas/KategorieEingabe' }
       responses:
         '200': { $ref: '#/components/responses/Erfolg' }
-        '400': { $ref: '#/components/responses/UngueltigeAnfrage' }
+        '400': { $ref: '#/components/responses/Validierungsfehler' }
         '404': { $ref: '#/components/responses/NichtGefunden' }
         '409': { $ref: '#/components/responses/Konflikt' }
         '500': { $ref: '#/components/responses/Datenbankfehler' }
@@ -170,7 +170,6 @@ paths:
             schema: { $ref: '#/components/schemas/GiessenEingabe' }
       responses:
         '201': { $ref: '#/components/responses/Erstellt' }
-        '400': { $ref: '#/components/responses/UngueltigeAnfrage' }
         '409': { $ref: '#/components/responses/Konflikt' }
         '500': { $ref: '#/components/responses/Datenbankfehler' }
 
@@ -198,7 +197,6 @@ paths:
             schema: { $ref: '#/components/schemas/GiessenEingabe' }
       responses:
         '200': { $ref: '#/components/responses/Erfolg' }
-        '400': { $ref: '#/components/responses/UngueltigeAnfrage' }
         '404': { $ref: '#/components/responses/NichtGefunden' }
         '409': { $ref: '#/components/responses/Konflikt' }
         '500': { $ref: '#/components/responses/Datenbankfehler' }
@@ -222,14 +220,18 @@ components:
   schemas:
     PflanzeEingabe:
       type: object
-      required: [name, kategorie_id, giessen_id]
+      description: |
+        Entspricht der Tabelle pflanzen. name, substrat und standort_licht sind in der
+        Datenbank NOT NULL und müssen mitgeschickt werden. bemerkungen ist optional.
+        erstellt_am wird von der Datenbank automatisch gesetzt und nicht mitgeschickt.
+      required: [name, substrat, standort_licht, kategorie_id, giessen_id]
       properties:
-        name: { type: string, example: Aloe Vera }
-        substrat: { type: string, example: Kakteenerde }
-        standort_licht: { type: string, example: sonnig }
-        bemerkungen: { type: string, example: Im Winter wenig giessen }
-        kategorie_id: { type: integer, example: 1 }
-        giessen_id: { type: integer, example: 1 }
+        name: { type: string, maxLength: 100, example: Aloe Vera }
+        substrat: { type: string, maxLength: 100, example: Kakteenerde }
+        standort_licht: { type: string, maxLength: 100, example: sonnig }
+        bemerkungen: { type: string, nullable: true, example: Im Winter wenig giessen }
+        kategorie_id: { type: integer, minimum: 1, example: 1 }
+        giessen_id: { type: integer, minimum: 1, example: 1 }
     Pflanze:
       allOf:
         - type: object
@@ -238,7 +240,7 @@ components:
         - $ref: '#/components/schemas/PflanzeEingabe'
         - type: object
           properties:
-            erstellt_am: { type: string, format: date-time, example: '2026-12-17T11:57:52.000Z' }
+            erstellt_am: { type: string, format: date-time, readOnly: true, description: Wird automatisch von der Datenbank gesetzt, example: '2026-12-17T11:57:52.000Z' }
 
     KategorieEingabe:
       type: object
@@ -297,26 +299,29 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Nachricht' }
-    UngueltigeAnfrage:
-      description: Ungültige Eingabe (Validierungsfehler oder ungültige Kategorie/Giessangabe)
+    Validierungsfehler:
+      description: Eingabe verstösst gegen die Validierungsregeln (Liste pro Feld)
       content:
         application/json:
-          schema:
-            oneOf:
-              - $ref: '#/components/schemas/Validierungsfehler'
-              - $ref: '#/components/schemas/Nachricht'
+          schema: { $ref: '#/components/schemas/Validierungsfehler' }
+    UngueltigeBeziehung:
+      description: Die angegebene Kategorie oder Giessangabe existiert nicht
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Nachricht' }
+          example: { message: Kategorie existiert nicht }
     NichtGefunden:
       description: Eintrag nicht gefunden
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Nachricht' }
     Konflikt:
-      description: Name existiert bereits oder Eintrag wird noch von einer Pflanze verwendet
+      description: Name/Bezeichnung existiert bereits oder Eintrag wird noch von Pflanzen verwendet
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Nachricht' }
     Datenbankfehler:
-      description: Datenbankfehler
+      description: Datenbankfehler (z. B. auch, wenn ein Pflichtfeld fehlt)
       content:
         application/json:
           schema:
